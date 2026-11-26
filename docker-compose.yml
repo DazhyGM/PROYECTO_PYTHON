@@ -1,10 +1,27 @@
 services:
+  node-ai-service:
+    build: ./node-ai-service
+    container_name: cuentas_node_ai
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+    restart: unless-stopped
+
   web:
     build: .
     container_name: cuentas_django_app
     ports:
       - "8000:8000"
+    environment:
+      - NODE_AI_SERVICE_URL=http://node-ai-service:3001
+      - NODE_AI_FALLBACK_URL=http://127.0.0.1:3001
+      - NODE_AI_PUBLIC_SWAGGER_URL=http://127.0.0.1:3001/api-docs
     volumes:
       - ./db.sqlite3:/app/db.sqlite3
       - .:/app
+    depends_on:
+      - node-ai-service
     restart: unless-stopped

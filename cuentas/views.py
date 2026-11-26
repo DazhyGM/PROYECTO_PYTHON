@@ -1,5 +1,9 @@
 from datetime import datetime
+import json
+import urllib.error
+import urllib.request
 
+from django.conf import settings
 from django.contrib.auth import (
     authenticate,
     get_user_model,
@@ -450,3 +454,149 @@ def inicio(request):
             "pendientes": pendientes,
         },
     )
+
+
+def _llamar_microservicio_node(endpoint, method="GET", payload=None):
+    urls_candidatas = [
+        getattr(settings, "NODE_AI_SERVICE_URL", "http://node-ai-service:3001").rstrip("/"),
+        getattr(settings, "NODE_AI_FALLBACK_URL", "http://127.0.0.1:3001").rstrip("/"),
+        "http://host.docker.internal:3001",
+    ]
+    ultimo_error = None
+    for base_url in urls_candidatas:
+        url = f"{base_url}{endpoint}"
+        headers = {"Accept": "application/json"}
+        data = None
+        if payload is not None:
+            data = json.dumps(payload).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            ultimo_error = exc
+    raise ultimo_error
+
+
+def _serializar_cuentas_visibles(request):
+    qs = cuentas_visibles(request).select_related("servicio", "usuario__user").order_by("vence")
+    return [
+        {
+            "id": c.id,
+            "servicio": c.servicio.nombre,
+            "mes": c.mes,
+            "valor": c.valor,
+            "vence": timezone.localtime(c.vence).strftime("%Y-%m-%d"),
+            "pagada": c.pagada,
+            "alcance": c.alcance,
+            "responsable": c.usuario.user.username,
+        }
+        for c in qs
+    ]
+
+
+@login_required
+def asesor_ia(request):
+    yo = usuario_de(request)
+    swagger_url = getattr(settings, "NODE_AI_PUBLIC_SWAGGER_URL", "http://127.0.0.1:3001/api-docs")
+    cuentas_data = _serializar_cuentas_visibles(request)
+    health = None
+    analisis = None
+    error_message = None
+
+    try:
+        health = _llamar_microservicio_node("/api/v1/health", method="GET")
+        analisis = _llamar_microservicio_node(
+            "/api/v1/analizar-gastos",
+            method="POST",
+            payload={
+                "usuario": yo.user.username,
+                "rol": yo.rol.codigo,
+                "cuentas": cuentas_data,
+            },
+        )
+    except Exception as exc:
+        error_message = f"No se pudo conectar con el microservicio Node.js (:3001): {exc}"
+
+    return render(
+        request,
+        "cuentas/ia.html",
+        {
+            "swagger_url": swagger_url,
+            "health": health,
+            "analisis": analisis,
+            "error_message": error_message,
+            "es_admin": yo.es_administrador(),
+            "usuarios_grupo": grupo_de_usuarios() if yo.es_administrador() else [],
+            "texto_natural": "",
+        },
+    )
+
+
+@login_required
+@require_POST
+def crear_con_ia(request):
+    yo = usuario_de(request)
+    swagger_url = getattr(settings, "NODE_AI_PUBLIC_SWAGGER_URL", "http://127.0.0.1:3001/api-docs")
+    texto = request.POST.get("texto_natural", "").strip()
+    destino_id = request.POST.get("destino", "").strip()
+    servicios_objs = list(Servicio.objects.order_by("nombre"))
+    nombres_servicios = [s.nombre for s in servicios_objs]
+
+    if not texto:
+        return HttpResponseRedirect(reverse("cuentas:asesor_ia"))
+
+    try:
+        respuesta_ia = _llamar_microservicio_node(
+            "/api/v1/interpretar-cuenta",
+            method="POST",
+            payload={
+                "texto": texto,
+                "servicios_disponibles": nombres_servicios,
+            },
+        )
+        extraida = respuesta_ia.get("cuenta_extraida", {})
+        nombre_serv = extraida.get("servicio", "")
+        servicio_obj = Servicio.objects.filter(nombre__iexact=nombre_serv).first()
+        if servicio_obj is None:
+            if servicios_objs:
+                servicio_obj = servicios_objs[0]
+            else:
+                servicio_obj = Servicio.objects.create(nombre=nombre_serv or "General")
+
+        vence_dt = datetime.strptime(extraida.get("vence", timezone.now().strftime("%Y-%m-%d")), "%Y-%m-%d")
+        vence_aware = timezone.make_aware(vence_dt)
+
+        usuario_destino = yo
+        alcance_cuenta = Cuenta.PROPIA
+        if yo.es_administrador() and destino_id:
+            posible_destino = Usuario.objects.filter(pk=int(destino_id), rol__codigo=Rol.USUARIO).first()
+            if posible_destino is not None:
+                usuario_destino = posible_destino
+                alcance_cuenta = Cuenta.GRUPO
+
+        nueva_cuenta = Cuenta.objects.create(
+            usuario=usuario_destino,
+            alcance=alcance_cuenta,
+            servicio=servicio_obj,
+            mes=extraida.get("mes") or "actual",
+            valor=int(extraida.get("valor") or 0),
+            vence=vence_aware,
+            pagada=bool(extraida.get("pagada", False)),
+        )
+        if alcance_cuenta == Cuenta.GRUPO and usuario_destino != yo:
+            return HttpResponseRedirect(reverse("cuentas:usuarios"))
+        return HttpResponseRedirect(reverse("cuentas:ver", args=(nueva_cuenta.id,)))
+    except Exception as exc:
+        return render(
+            request,
+            "cuentas/ia.html",
+            {
+                "swagger_url": swagger_url,
+                "error_message": f"Error al interpretar la cuenta en el microservicio Node.js: {exc}",
+                "es_admin": yo.es_administrador(),
+                "usuarios_grupo": grupo_de_usuarios() if yo.es_administrador() else [],
+                "texto_natural": texto,
+            },
+        )

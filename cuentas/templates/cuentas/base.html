@@ -20,6 +20,7 @@
             {% if user.usuario.rol.codigo == "administrador" %}
             <a href="{% url 'cuentas:usuarios' %}" {% if request.resolver_match.url_name == "usuarios" %}class="activo"{% endif %}>Usuarios</a>
             {% endif %}
+            <a href="{% url 'cuentas:asesor_ia' %}" {% if request.resolver_match.url_name == "asesor_ia" or request.resolver_match.url_name == "crear_con_ia" %}class="activo"{% endif %}>Asesor IA</a>
         </nav>
         <details class="perfil">
             <summary>

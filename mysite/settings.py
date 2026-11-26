@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,6 +27,11 @@ SECRET_KEY = 'django-insecure-recetario-de-casa-solo-para-la-practica-local'
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
+
+# Integración con Microservicio Node.js e IA Generativa
+NODE_AI_SERVICE_URL = os.environ.get("NODE_AI_SERVICE_URL", "http://node-ai-service:3001")
+NODE_AI_FALLBACK_URL = os.environ.get("NODE_AI_FALLBACK_URL", "http://127.0.0.1:3001")
+NODE_AI_PUBLIC_SWAGGER_URL = os.environ.get("NODE_AI_PUBLIC_SWAGGER_URL", "http://127.0.0.1:3001/api-docs")
 
 
 # Application definition

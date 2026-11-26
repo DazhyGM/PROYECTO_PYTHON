@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Genera el Entregable 1 actualizado en Word, con los diagramas embebidos."""
+"""Genera el Entregable actualizado en Word (SRS + Microservicio Node.js + Swagger + IA + Docker Compose)."""
 
 from pathlib import Path
+import math
 
 from PIL import Image, ImageDraw, ImageFont
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Pt, RGBColor
@@ -67,20 +68,20 @@ def texto_centro(draw, cx, cy, lineas, font, fill, inter=4):
     alturas = [medida(draw, linea, font)[1] for linea in lineas]
     total = sum(alturas) + inter * (len(lineas) - 1)
     y = cy - total / 2
-    for linea, alto in zip(lineas, alturas):
-        texto(draw, cx, y + alto / 2, linea, font, fill, "mm")
+    for linea_t, alto in zip(lineas, alturas):
+        texto(draw, cx, y + alto / 2, linea_t, font, fill, "mm")
         y += alto + inter
 
 
-def encabezado(draw, w, titulo, subtitulo):
+def encabezado(draw, w, titulo_txt, subtitulo):
     draw.rectangle([0, 0, w, 78], fill=VERDE_OSCURO)
     draw.rectangle([0, 78, w, 84], fill=VERDE_MEDIO)
-    texto(draw, 28, 18, titulo, fuente(26, True), BLANCO)
+    texto(draw, 28, 18, titulo_txt, fuente(25, True), BLANCO)
     texto(draw, 28, 50, subtitulo, fuente(14), (214, 228, 220))
 
 
-def redondeado(draw, caja, radio, fill, outline, ancho=2):
-    draw.rounded_rectangle(caja, radius=radio, fill=fill, outline=outline, width=ancho)
+def redondeado(draw, caja_coords, radio, fill, outline, ancho=2):
+    draw.rounded_rectangle(caja_coords, radius=radio, fill=fill, outline=outline, width=ancho)
 
 
 def actor(draw, x, y, nombre, color):
@@ -95,8 +96,8 @@ def actor(draw, x, y, nombre, color):
 
 def ovalo(draw, cx, cy, w, h, texto_caso, fill, outline):
     draw.ellipse([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], fill=fill, outline=outline, width=2)
-    lineas = envolver(draw, texto_caso, fuente(14, True), w - 36)
-    texto_centro(draw, cx, cy, lineas, fuente(14, True), TINTA, 2)
+    lineas = envolver(draw, texto_caso, fuente(13, True), w - 34)
+    texto_centro(draw, cx, cy, lineas, fuente(13, True), TINTA, 2)
 
 
 def linea(draw, a, b, fill, ancho=2):
@@ -105,7 +106,6 @@ def linea(draw, a, b, fill, ancho=2):
 
 def flecha(draw, a, b, fill, ancho=2):
     draw.line([a, b], fill=fill, width=ancho)
-    import math
     ang = math.atan2(b[1] - a[1], b[0] - a[0])
     largo = 12
     p1 = (b[0] - largo * math.cos(ang - 0.4), b[1] - largo * math.sin(ang - 0.4))
@@ -114,56 +114,84 @@ def flecha(draw, a, b, fill, ancho=2):
 
 
 def diagrama_casos():
-    w, h = 2000, 1320
+    w, h = 2000, 1420
     im = Image.new("RGB", (w, h), PAPEL)
     d = ImageDraw.Draw(im)
-    encabezado(d, w, "DIAGRAMA DE CASOS DE USO — CUENTAS DE LA CASA", "Administrador y usuario normal sobre el sistema web Django 5.2")
-    redondeado(d, [250, 110, 1750, 1185], 24, BLANCO, VERDE_OSCURO, 3)
-    texto(d, 1000, 138, "«system» Sistema web Cuentas de la casa", fuente(16, True), VERDE_OSCURO, "mt")
+    encabezado(
+        d,
+        w,
+        "DIAGRAMA DE CASOS DE USO — CUENTAS DE LA CASA + MICROSERVICIO IA",
+        "Usuario normal, Administrador, Microservicio Node.js (Swagger/OpenAPI) e IA Generativa",
+    )
+    redondeado(d, [250, 110, 1750, 1285], 24, BLANCO, VERDE_OSCURO, 3)
+    texto(d, 1000, 134, "«system» Plataforma Cuentas de la casa (Django 5.2 + Microservicio Node.js / IA)", fuente(16, True), VERDE_OSCURO, "mt")
 
     propios = [
-        (500, 230, "CU-01  Registrarse\ncomo usuario normal"),
-        (500, 340, "CU-02  Iniciar sesión"),
-        (500, 450, "CU-03  Consultar el inicio\n(propias y asignadas)"),
-        (500, 560, "CU-04  Consultar servicios\ny cuentas asignadas"),
-        (500, 670, "CU-05  Crear cuenta propia"),
-        (500, 780, "CU-06  Marcar una cuenta\ncomo pagada"),
-        (500, 890, "CU-07  Editar o eliminar\nsus cuentas"),
-        (500, 1000, "CU-08  Consultar cuentas\nya pagadas"),
+        (500, 210, "CU-01  Registrarse como usuario normal"),
+        (500, 305, "CU-02  Iniciar sesión"),
+        (500, 400, "CU-03  Consultar inicio (tortas propias y grupo)"),
+        (500, 495, "CU-04  Consultar servicios y cuentas asignadas"),
+        (500, 590, "CU-05  Crear cuenta propia"),
+        (500, 685, "CU-06  Marcar una cuenta como pagada"),
+        (500, 780, "CU-07  Editar o eliminar sus cuentas"),
+        (500, 875, "CU-08  Consultar cuentas ya pagadas"),
+        (500, 985, "CU-15  Solicitar diagnóstico financiero con IA (/cuentas/ia/)"),
+        (500, 1095, "CU-16  Registrar cuenta en lenguaje natural con IA"),
     ]
     admin = [
-        (1500, 280, "CU-09  Ver el dashboard\nagregado del grupo"),
-        (1500, 410, "CU-10  Crear una cuenta\ndel grupo"),
-        (1500, 540, "CU-11  Asignar la cuenta\na un usuario normal"),
-        (1500, 670, "CU-12  Crear usuario\nnormal"),
-        (1500, 800, "CU-13  Consultar las cuentas\nde cada usuario"),
+        (1500, 240, "CU-09  Ver el dashboard agregado del grupo"),
+        (1500, 355, "CU-10  Crear una cuenta del grupo"),
+        (1500, 470, "CU-11  Asignar la cuenta a un usuario normal"),
+        (1500, 585, "CU-12  Crear usuario normal"),
+        (1500, 700, "CU-13  Consultar las cuentas de cada usuario"),
+        (1500, 820, "CU-17  Explorar y probar API en Swagger público (:3001/api-docs)"),
     ]
-    for cx, cy, texto_caso in propios:
-        ovalo(d, cx, cy, 340, 92, texto_caso.replace("\n", " "), VERDE_CLARO, VERDE)
-        linea(d, (150, 640), (cx - 170, cy), VERDE)
-    for cx, cy, texto_caso in admin:
-        ovalo(d, cx, cy, 360, 108, texto_caso.replace("\n", " "), MORADO_CLARO, MORADO)
-        linea(d, (1850, 640), (cx + 180, cy), MORADO)
-    ovalo(d, 1000, 1080, 360, 90, "CU-14  Validar servicio, valor y fecha", AMBAR_CLARO, (138, 90, 18))
-    flecha(d, (670, 670), (830, 1045), (138, 90, 18))
-    flecha(d, (1320, 410), (1160, 1040), (138, 90, 18))
-    texto(d, 760, 820, "«include»", fuente(12), (138, 90, 18))
-    texto(d, 1180, 700, "«include»", fuente(12), (138, 90, 18))
+    ia_casos = [
+        (1500, 985, "CU-18  Analizar gastos en Microservicio Node.js + Gemini IA"),
+        (1500, 1095, "CU-19  Extraer campos NLP de factura en Node.js + Gemini IA"),
+    ]
 
-    actor(d, 130, 640, "Usuario normal", VERDE)
-    actor(d, 1870, 640, "Administrador", MORADO)
-    redondeado(d, [430, 1205, 1570, 1288], 12, BLANCO, LINEA)
-    texto(d, 450, 1216, "Verde: usuario normal.  Morado: administrador.  Ámbar: validación incluida al crear una cuenta.", fuente(15), TINTA)
-    texto(d, 450, 1244, "CU-12 deja el rol Usuario normal. El administrador ve a esa persona en su grupo y puede asignarle cuentas.", fuente(15), SUAVE)
-    texto(d, 450, 1268, "La secuencia de estos casos se detalla en el Anexo A.", fuente(15), SUAVE)
+    for cx, cy, texto_caso in propios:
+        es_ia = "CU-15" in texto_caso or "CU-16" in texto_caso
+        ovalo(d, cx, cy, 360, 80, texto_caso, AZUL_CLARO if es_ia else VERDE_CLARO, AZUL if es_ia else VERDE)
+        linea(d, (150, 620), (cx - 180, cy), AZUL if es_ia else VERDE)
+
+    for cx, cy, texto_caso in admin:
+        es_sw = "CU-17" in texto_caso
+        ovalo(d, cx, cy, 370, 92, texto_caso, AZUL_CLARO if es_sw else MORADO_CLARO, AZUL if es_sw else MORADO)
+        linea(d, (1850, 490), (cx + 185, cy), AZUL if es_sw else MORADO)
+
+    for cx, cy, texto_caso in ia_casos:
+        ovalo(d, cx, cy, 370, 84, texto_caso, ROJO_CLARO, ROJO)
+        linea(d, (1850, 1040), (cx + 185, cy), ROJO)
+
+    ovalo(d, 1000, 1185, 360, 82, "CU-14  Validar servicio, valor y fecha", AMBAR_CLARO, (138, 90, 18))
+    flecha(d, (680, 590), (840, 1150), (138, 90, 18))
+    flecha(d, (1315, 355), (1160, 1150), (138, 90, 18))
+    texto(d, 760, 830, "«include»", fuente(12, True), (138, 90, 18))
+    texto(d, 1210, 740, "«include»", fuente(12, True), (138, 90, 18))
+
+    # Flechas Django -> Node.js IA
+    flecha(d, (680, 985), (1315, 985), ROJO, 2)
+    texto(d, 1000, 966, "«include REST POST /api/v1/analizar-gastos»", fuente(12, True), ROJO, "mm")
+    flecha(d, (680, 1095), (1315, 1095), ROJO, 2)
+    texto(d, 1000, 1076, "«include REST POST /api/v1/interpretar-cuenta»", fuente(12, True), ROJO, "mm")
+
+    actor(d, 130, 620, "Usuario normal", VERDE)
+    actor(d, 1870, 490, "Administrador", MORADO)
+    actor(d, 1870, 1040, "Google Gemini IA", ROJO)
+
+    redondeado(d, [350, 1305, 1650, 1392], 12, BLANCO, LINEA)
+    texto(d, 375, 1318, "Verde: usuario normal.  Morado: administrador.  Azul/Rojo: integración Django -> Microservicio Node.js (Swagger + IA Generativa).", fuente(14, True), TINTA)
+    texto(d, 375, 1346, "CU-15 y CU-16 consumen el microservicio Node.js en el puerto 3001; Swagger/OpenAPI está disponible públicamente en /api-docs.", fuente(14), SUAVE)
     im.save(FIG / "casos_uso.png", quality=95)
     return FIG / "casos_uso.png"
 
 
-def caja(draw, x, y, w, h, titulo, lineas, fill, outline, estereotipo="«component»"):
+def caja(draw, x, y, w, h, titulo_txt, lineas, fill, outline, estereotipo="«component»"):
     redondeado(draw, [x, y, x + w, y + h], 12, fill, outline, 2)
     draw.rectangle([x, y, x + w, y + 36], fill=outline)
-    texto(draw, x + 12, y + 8, titulo, fuente(15, True), BLANCO)
+    texto(draw, x + 12, y + 8, titulo_txt, fuente(15, True), BLANCO)
     texto(draw, x + w - 12, y + 46, estereotipo, fuente(11), outline, "ra")
     yy = y + 62
     for linea_txt in lineas:
@@ -173,116 +201,261 @@ def caja(draw, x, y, w, h, titulo, lineas, fill, outline, estereotipo="«compone
 
 
 def diagrama_componentes():
-    w, h = 2000, 980
+    w, h = 2000, 1140
     im = Image.new("RGB", (w, h), PAPEL)
     d = ImageDraw.Draw(im)
-    encabezado(d, w, "DIAGRAMA DE COMPONENTES — ARQUITECTURA MTV", "Cliente, proyecto mysite, aplicación cuentas y SQLite")
-    caja(d, 40, 120, 360, 430, "Cliente web", [
-        "Navegador",
-        "Formularios HTML y CSS",
-        "Inicio, lista, servicios,",
-        "panel de usuarios y perfil",
-        "Cookie de sesión y token CSRF",
-    ], AZUL_CLARO, AZUL)
-    caja(d, 460, 120, 420, 430, "Proyecto mysite", [
-        "mysite/urls.py  incluye /cuentas/",
-        "settings.py",
-        "Django 5.2, idioma es,",
-        "zona America/Bogota",
-        "Middleware de sesión,",
-        "CSRF y autenticación",
-        "django.contrib.auth",
-    ], (236, 236, 236), (70, 78, 88))
-    caja(d, 940, 120, 620, 640, "Aplicación cuentas", [
-        "Enrutador cuentas/urls.py",
-        "Vistas: inicio, servicios, lista,",
-        "crear, editar, borrar, marcar,",
-        "entrar, registro, perfil, panel",
-        "Plantillas DTL en templates/cuentas",
-        "Modelos:",
-        "Usuario (rol administrador | usuario)",
-        "Servicio (catálogo compartido)",
-        "Cuenta (alcance propia | grupo,",
-        "usuario, mes, valor, vence, pagada)",
-        "Señal post_save: crea el perfil",
-        "con el rol que corresponde",
-    ], VERDE_CLARO, VERDE)
-    caja(d, 1620, 120, 340, 300, "Persistencia", [
-        "Django ORM",
-        "SQLite  db.sqlite3",
-        "Tablas Usuario, Servicio,",
-        "Cuenta, auth y sesiones",
-    ], (255, 244, 230), (166, 92, 24))
-    caja(d, 1620, 470, 340, 250, "Contenedor", [
-        "Imagen Python 3.14",
-        "Dockerfile y compose",
-        "La app se ejecuta dentro",
-        "del contenedor web",
-    ], ROJO_CLARO, ROJO)
-    flecha(d, (400, 300), (460, 300), AZUL)
-    texto(d, 430, 274, "HTTP", fuente(12, True), AZUL, "mm")
-    flecha(d, (880, 330), (940, 330), VERDE)
-    texto(d, 910, 304, "dispatch", fuente(12, True), VERDE, "mm")
-    flecha(d, (1560, 280), (1620, 280), (166, 92, 24))
-    texto(d, 1590, 254, "ORM", fuente(12, True), (166, 92, 24), "mm")
-    texto(d, 40, 900, "Patrón MTV: la plantilla presenta, la vista decide según el rol y el modelo guarda Usuario, Servicio y Cuenta.", fuente(16), SUAVE)
+    encabezado(
+        d,
+        w,
+        "DIAGRAMA DE COMPONENTES — ARQUITECTURA MTV + MICROSERVICIO NODE.JS & IA",
+        "Cliente web, Django (mysite + cuentas), Microservicio Node.js (Express + Swagger OpenAPI) y Google Gemini IA",
+    )
+    caja(
+        d,
+        40,
+        120,
+        350,
+        430,
+        "Cliente web (:8000)",
+        [
+            "Navegador del usuario",
+            "Formularios HTML5 y CSS3",
+            "Inicio (tortas propias y grupo),",
+            "servicios, lista, panel de usuarios,",
+            "perfil y vista Asesor IA (/cuentas/ia/)",
+            "Cookie de sesión y token CSRF",
+        ],
+        AZUL_CLARO,
+        AZUL,
+    )
+    caja(
+        d,
+        40,
+        610,
+        350,
+        370,
+        "Cliente Swagger (:3001)",
+        [
+            "Explorador público OpenAPI 3.0",
+            "Ruta: http://localhost:3001/api-docs",
+            "Esquema JSON: /api-docs.json",
+            "Pruebas interactivas Try it out",
+            "sobre endpoints REST de IA",
+        ],
+        AZUL_CLARO,
+        AZUL,
+    )
+    caja(
+        d,
+        450,
+        120,
+        410,
+        430,
+        "Proyecto mysite (Django)",
+        [
+            "mysite/urls.py incluye /cuentas/",
+            "settings.py: Django 5.2, idioma es,",
+            "zona America/Bogota",
+            "NODE_AI_SERVICE_URL (:3001)",
+            "Middleware de sesión, CSRF",
+            "y autenticación django.contrib.auth",
+        ],
+        (236, 236, 236),
+        (70, 78, 88),
+    )
+    caja(
+        d,
+        920,
+        120,
+        620,
+        520,
+        "Aplicación cuentas (Django)",
+        [
+            "Enrutador cuentas/urls.py (incluye /ia/ y /ia/crear-natural/)",
+            "Vistas: inicio, servicios, lista, crear, editar, borrar, marcar,",
+            "entrar, registro, perfil, panel, asesor_ia, crear_con_ia",
+            "Cliente HTTP REST JSON hacia Microservicio Node.js",
+            "Plantillas DTL en templates/cuentas (incluye ia.html)",
+            "Modelos: Rol, Usuario (administrador | usuario),",
+            "Servicio y Cuenta (alcance propia | grupo)",
+        ],
+        VERDE_CLARO,
+        VERDE,
+    )
+    caja(
+        d,
+        450,
+        680,
+        1090,
+        330,
+        "Microservicio Node.js — node-ai-service (Express :3001)",
+        [
+            "src/index.js: Servidor Express con CORS y rutas REST (/api/v1/health, /api/v1/analizar-gastos, /api/v1/interpretar-cuenta)",
+            "src/openapi.js: Especificación pública Swagger / OpenAPI 3.0.3 expuesta en /api-docs y /api-docs.json",
+            "src/aiService.js: Cálculo de métricas separadas (cuentas propias vs cuentas del grupo),",
+            "integración con Google Gemini API (gemini-2.5-flash) y motor heurístico/NLP local de respaldo",
+        ],
+        MORADO_CLARO,
+        MORADO,
+        "«microservice»",
+    )
+    caja(
+        d,
+        1600,
+        120,
+        360,
+        360,
+        "Persistencia SQLite",
+        [
+            "Django ORM",
+            "SQLite db.sqlite3 (Volumen Docker)",
+            "Tablas: roles, cuentas_usuario,",
+            "cuentas_servicio, cuentas_cuenta,",
+            "auth_user y django_session",
+        ],
+        AMBAR_CLARO,
+        (166, 92, 24),
+        "«database»",
+    )
+    caja(
+        d,
+        1600,
+        560,
+        360,
+        450,
+        "IA Generativa & Docker",
+        [
+            "Google Gemini API (HTTPS REST)",
+            "Modelo: gemini-2.5-flash",
+            "Salida estructurada JSON",
+            "--------------------",
+            "Orquestación Docker Compose:",
+            "• cuentas_django_app (:8000)",
+            "• cuentas_node_ai (:3001)",
+        ],
+        ROJO_CLARO,
+        ROJO,
+        "«external / infra»",
+    )
+
+    flecha(d, (390, 300), (450, 300), AZUL, 3)
+    texto(d, 420, 274, "HTTP", fuente(12, True), AZUL, "mm")
+    flecha(d, (860, 330), (920, 330), VERDE, 3)
+    texto(d, 890, 304, "dispatch", fuente(12, True), VERDE, "mm")
+    flecha(d, (1540, 280), (1600, 280), (166, 92, 24), 3)
+    texto(d, 1570, 254, "ORM", fuente(12, True), (166, 92, 24), "mm")
+
+    # Swagger client -> Node.js microservice
+    flecha(d, (390, 810), (450, 810), AZUL, 3)
+    texto(d, 420, 782, "OpenAPI", fuente(11, True), AZUL, "mm")
+
+    # Django cuentas -> Node.js microservice
+    flecha(d, (1230, 640), (1230, 680), MORADO, 3)
+    texto(d, 1365, 658, "REST JSON (:3001)", fuente(12, True), MORADO, "mm")
+
+    # Node.js microservice -> Google Gemini IA
+    flecha(d, (1540, 820), (1600, 820), ROJO, 3)
+    texto(d, 1570, 792, "HTTPS", fuente(11, True), ROJO, "mm")
+
+    texto(
+        d,
+        40,
+        1075,
+        "Arquitectura híbrida: Django gestiona autenticación, roles y persistencia SQLite, y delega el análisis de IA al microservicio Node.js documentado en Swagger.",
+        fuente(15),
+        SUAVE,
+    )
     im.save(FIG / "componentes.png", quality=95)
     return FIG / "componentes.png"
 
 
-def nodo(draw, x, y, w, h, titulo, fill, outline):
+def nodo(draw, x, y, w, h, titulo_txt, fill, outline):
     prof = 18
     draw.polygon([(x + prof, y), (x + w + prof, y), (x + w, y + prof), (x, y + prof)], fill=outline)
     draw.polygon([(x + w, y + prof), (x + w + prof, y), (x + w + prof, y + h), (x + w, y + h + prof)], fill=outline)
     redondeado(draw, [x, y + prof, x + w, y + h + prof], 8, fill, outline, 3)
-    texto(draw, x + 16, y + prof + 12, titulo, fuente(16, True), outline)
+    texto(draw, x + 16, y + prof + 12, titulo_txt, fuente(16, True), outline)
 
 
 def diagrama_despliegue():
-    w, h = 2000, 1100
+    w, h = 2000, 1180
     im = Image.new("RGB", (w, h), PAPEL)
     d = ImageDraw.Draw(im)
-    encabezado(d, w, "DIAGRAMA DE DESPLIEGUE — DOCKER", "El navegador habla con el contenedor cuentas_django_app en el puerto 8000")
-    nodo(d, 50, 160, 460, 720, "«device» Equipo del usuario", AZUL_CLARO, AZUL)
-    redondeado(d, [80, 250, 470, 430], 10, BLANCO, AZUL, 2)
-    texto_centro(d, 275, 310, ["Navegador", "Chrome, Edge o Firefox"], fuente(16, True), TINTA)
-    texto_centro(d, 275, 370, ["Inicio, servicios, cuentas", "y panel del administrador"], fuente(14), SUAVE)
-    redondeado(d, [80, 470, 470, 650], 10, BLANCO, AZUL, 2)
-    texto_centro(d, 275, 540, ["Sesión y CSRF"], fuente(16, True), TINTA)
-    texto_centro(d, 275, 590, ["La cookie identifica al usuario", "y con ella se conoce su rol"], fuente(14), SUAVE)
+    encabezado(
+        d,
+        w,
+        "DIAGRAMA DE DESPLIEGUE — DOCKER COMPOSE MULTICONTENEDOR & IA",
+        "Contenedores cuentas_django_app (:8000) y cuentas_node_ai (:3001 + Swagger) orquestados con Docker Compose",
+    )
+    nodo(d, 40, 150, 430, 840, "«device» Equipo del usuario", AZUL_CLARO, AZUL)
+    redondeado(d, [70, 235, 440, 445], 10, BLANCO, AZUL, 2)
+    texto_centro(d, 255, 295, ["Navegador Web (Django :8000)", "Chrome, Edge o Firefox"], fuente(15, True), TINTA)
+    texto_centro(d, 255, 365, ["Inicio, servicios, cuentas,", "panel admin y vista Asesor IA"], fuente(14), SUAVE)
 
-    nodo(d, 760, 140, 1160, 820, "«device» Equipo anfitrión  ·  Docker", (232, 246, 239), VERDE)
-    redondeado(d, [820, 240, 1840, 620], 14, BLANCO, VERDE, 3)
-    texto(d, 844, 258, "«executionEnvironment» Contenedor cuentas_django_app", fuente(16, True), VERDE)
-    bloques = [
-        (850, 320, "Imagen", "python:3.14.6-slim"),
-        (1180, 320, "Arranque", "migrate y runserver\n0.0.0.0:8000"),
-        (1510, 320, "Aplicación", "mysite + cuentas\nDjango 5.2"),
-        (850, 470, "Puerto", "8000 publicado\nen el anfitrión"),
-        (1180, 470, "Volúmenes", "el proyecto y\ndb.sqlite3"),
-        (1510, 470, "Reinicio", "unless-stopped"),
+    redondeado(d, [70, 480, 440, 690], 10, BLANCO, AZUL, 2)
+    texto_centro(d, 255, 540, ["Swagger UI Público (:3001)", "http://localhost:3001/api-docs"], fuente(15, True), TINTA)
+    texto_centro(d, 255, 610, ["Documentación interactiva", "OpenAPI 3.0.3 del microservicio"], fuente(14), SUAVE)
+
+    redondeado(d, [70, 725, 440, 920], 10, BLANCO, AZUL, 2)
+    texto_centro(d, 255, 785, ["Sesión y CSRF"], fuente(15, True), TINTA)
+    texto_centro(d, 255, 845, ["La cookie identifica al usuario", "y su rol (administrador | usuario)"], fuente(14), SUAVE)
+
+    nodo(d, 660, 130, 1280, 940, "«device» Equipo anfitrión  ·  Docker Compose", (232, 246, 239), VERDE)
+
+    # Contenedor 1: Django
+    redondeado(d, [710, 215, 1890, 520], 14, BLANCO, VERDE, 3)
+    texto(d, 734, 232, "«executionEnvironment» Contenedor cuentas_django_app (Python 3.14-slim · Puerto :8000)", fuente(16, True), VERDE)
+    bloques_dj = [
+        (735, 285, "Aplicación Django 5.2", "mysite + cuentas\nRoles y alcances"),
+        (1115, 285, "Integración Node.js", "Cliente HTTP REST hacia\nhttp://node-ai-service:3001"),
+        (1495, 285, "Arranque y Puerto", "migrate + runserver\n0.0.0.0:8000"),
     ]
-    for x, y, titulo, cuerpo in bloques:
-        redondeado(d, [x, y, x + 290, y + 120], 10, VERDE_CLARO, VERDE, 2)
-        texto(d, x + 145, y + 28, titulo, fuente(15, True), VERDE, "mt")
-        texto_centro(d, x + 145, y + 74, cuerpo.split("\n"), fuente(14), TINTA)
-    redondeado(d, [820, 680, 1840, 880], 14, AMBAR_CLARO, (166, 92, 24), 3)
-    texto(d, 844, 704, "«artifact» db.sqlite3", fuente(16, True), (166, 92, 24))
-    texto(d, 844, 744, "SQLite con usuarios de autenticación, perfiles (rol), servicios y cuentas (alcance propia o grupo).", fuente(15), TINTA)
-    texto(d, 844, 778, "El archivo queda montado fuera del contenedor, así que los datos sobreviven al reinicio.", fuente(15), SUAVE)
-    flecha(d, (530, 480), (760, 480), VERDE_OSCURO, 3)
-    redondeado(d, [548, 420, 742, 470], 8, BLANCO, VERDE_OSCURO, 2)
-    texto(d, 645, 445, "HTTP  :8000", fuente(14, True), VERDE_OSCURO, "mm")
-    texto(d, 50, 1020, "También puede correrse con un entorno virtual local. El despliegue definido del proyecto es Docker Compose.", fuente(16), SUAVE)
+    for x, y, tit, cuerpo in bloques_dj:
+        redondeado(d, [x, y, x + 355, y + 115], 10, VERDE_CLARO, VERDE, 2)
+        texto(d, x + 177, y + 24, tit, fuente(15, True), VERDE, "mt")
+        texto_centro(d, x + 177, y + 72, cuerpo.split("\n"), fuente(14), TINTA)
+    texto(d, 735, 435, "Depende de node-ai-service (depends_on) y monta el volumen persistente ./db.sqlite3:/app/db.sqlite3.", fuente(14), SUAVE)
+
+    # Contenedor 2: Node.js + IA + Swagger
+    redondeado(d, [710, 575, 1890, 860], 14, BLANCO, MORADO, 3)
+    texto(d, 734, 592, "«executionEnvironment» Contenedor cuentas_node_ai (Node.js 22-alpine · Express · Puerto :3001)", fuente(16, True), MORADO)
+    bloques_nd = [
+        (735, 645, "API REST Express", "/api/v1/health\n/analizar-gastos\n/interpretar-cuenta"),
+        (1115, 645, "Swagger / OpenAPI 3.0", "Disponible públicamente\nen /api-docs y /api-docs.json"),
+        (1495, 645, "Motor IA Generativa", "Google Gemini API\n(gemini-2.5-flash)\n+ Fallback analítico local"),
+    ]
+    for x, y, tit, cuerpo in bloques_nd:
+        redondeado(d, [x, y, x + 355, y + 130], 10, MORADO_CLARO, MORADO, 2)
+        texto(d, x + 177, y + 24, tit, fuente(15, True), MORADO, "mt")
+        texto_centro(d, x + 177, y + 80, cuerpo.split("\n"), fuente(13), TINTA)
+
+    # Volumen SQLite
+    redondeado(d, [710, 900, 1890, 1035], 14, AMBAR_CLARO, (166, 92, 24), 3)
+    texto(d, 734, 920, "«artifact» db.sqlite3 (Volumen persistente montado en el anfitrión)", fuente(16, True), (166, 92, 24))
+    texto(d, 734, 960, "Almacena usuarios, roles (administrador | usuario normal), servicios y cuentas (propias y del grupo).", fuente(15), TINTA)
+
+    # Flechas de red
+    flecha(d, (470, 340), (710, 340), VERDE_OSCURO, 3)
+    redondeado(d, [495, 290, 640, 330], 8, BLANCO, VERDE_OSCURO, 2)
+    texto(d, 567, 310, "HTTP :8000", fuente(13, True), VERDE_OSCURO, "mm")
+
+    flecha(d, (470, 610), (710, 680), MORADO, 3)
+    redondeado(d, [485, 575, 650, 615], 8, BLANCO, MORADO, 2)
+    texto(d, 567, 595, "HTTP :3001/api-docs", fuente(12, True), MORADO, "mm")
+
+    flecha(d, (1290, 520), (1290, 575), MORADO, 3)
+    texto(d, 1435, 548, "REST JSON interno (Docker DNS)", fuente(13, True), MORADO, "mm")
+
+    texto(d, 40, 1120, "Con 'docker compose up -d --build' se levantan y conectan automáticamente ambos contenedores.", fuente(16), SUAVE)
     im.save(FIG / "despliegue.png", quality=95)
     return FIG / "despliegue.png"
 
 
-def diagrama_secuencia(nombre, titulo, subtitulo, actores, mensajes, altura):
+def diagrama_secuencia(nombre, titulo_txt, subtitulo, actores, mensajes, altura):
     w = 1900
     im = Image.new("RGB", (w, altura), PAPEL)
     d = ImageDraw.Draw(im)
-    encabezado(d, w, titulo, subtitulo)
+    encabezado(d, w, titulo_txt, subtitulo)
     n = len(actores)
     margen = 120
     paso = (w - margen * 2) / (n - 1)
@@ -313,7 +486,7 @@ def diagrama_secuencia(nombre, titulo, subtitulo, actores, mensajes, altura):
             texto_alt = resto[0]
             redondeado(d, [70, y, w - 70, y + 36], 6, AMBAR_CLARO, (166, 92, 24), 2)
             texto(d, 88, y + 18, texto_alt, fuente(14, True), (120, 72, 12), "lm")
-            y += 52
+            y += 66
     im.save(FIG / nombre, quality=95)
     return FIG / nombre
 
@@ -386,7 +559,28 @@ def secuencias():
         ],
         1180,
     )
-    return a, b, c
+    d = diagrama_secuencia(
+        "secuencia_ia.png",
+        "ANEXO A.4  SECUENCIA — INTEGRACIÓN DJANGO -> MICROSERVICIO NODE.JS -> IA",
+        "Django envía las cuentas visibles al microservicio Node.js (:3001) y procesa con IA Generativa.",
+        ["Usuario", "Vista Django", "Microservicio Node.js", "Gemini IA / Motor"],
+        [
+            ("msg", 0, 1, "GET /cuentas/ia/"),
+            ("msg", 1, 2, "GET /api/v1/health y POST /api/v1/analizar-gastos (JSON cuentas)"),
+            ("msg", 2, 3, "Calcula métricas propias/grupo y solicita diagnóstico a Gemini IA"),
+            ("ret", 3, 2, "JSON: resumen_ejecutivo, nivel_alerta, recomendaciones"),
+            ("ret", 2, 1, "HTTP 200 JSON con análisis y priorización de pagos"),
+            ("ret", 1, 0, "Renderiza tableros de diagnóstico IA y tabla de prioridad"),
+            ("alt", "Registro de cuenta en lenguaje natural"),
+            ("msg", 0, 1, "POST /cuentas/ia/crear-natural/ (texto libre del recibo)"),
+            ("msg", 1, 2, "POST /api/v1/interpretar-cuenta (texto + servicios disponibles)"),
+            ("msg", 2, 3, "Extrae {servicio, mes, valor, vence, pagada}"),
+            ("ret", 3, 1, "JSON estructurado de la cuenta interpretada"),
+            ("ret", 1, 0, "Crea Cuenta en SQLite y redirige al detalle"),
+        ],
+        1180,
+    )
+    return a, b, c, d
 
 
 def sombrear_celda(celda, color):
@@ -398,8 +592,8 @@ def sombrear_celda(celda, color):
     pr.append(shd)
 
 
-def poner_bordes(tabla):
-    tbl = tabla._tbl
+def poner_bordes(tabla_obj):
+    tbl = tabla_obj._tbl
     pr = tbl.tblPr if tbl.tblPr is not None else OxmlElement("w:tblPr")
     borders = OxmlElement("w:tblBorders")
     for borde in ("top", "left", "bottom", "right", "insideH", "insideV"):
@@ -411,7 +605,7 @@ def poner_bordes(tabla):
     pr.append(borders)
 
 
-def parrafo(doc, texto_plano, estilo=None, bold=False, size=11, color=None, espacio=8, centro=False, despues=None):
+def parrafo(doc, texto_plano, estilo=None, bold=False, size=11, color=None, espacio=8, centro=False):
     p = doc.add_paragraph()
     if estilo:
         p.style = estilo
@@ -499,7 +693,7 @@ def pie_y_encabezado(doc):
     encabezado_doc.is_linked_to_previous = False
     p = encabezado_doc.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    run = p.add_run("Entregable 1  ·  Gestor de Cuentas y Recibos del Hogar")
+    run = p.add_run("Gestor de Cuentas y Recibos del Hogar  ·  Microservicios Node.js, Swagger, IA y Docker Compose")
     run.font.name = "Calibri"
     run.font.size = Pt(9)
     run.font.color.rgb = RGBColor(29, 107, 79)
@@ -531,7 +725,7 @@ def construir():
     casos = diagrama_casos()
     componentes = diagrama_componentes()
     despliegue = diagrama_despliegue()
-    seq1, seq2, seq3 = secuencias()
+    seq1, seq2, seq3, seq4 = secuencias()
 
     doc = Document()
     pie_y_encabezado(doc)
@@ -540,9 +734,9 @@ def construir():
     normal.font.size = Pt(11)
     normal.font.color.rgb = RGBColor(30, 36, 48)
 
-    parrafo(doc, "ENTREGABLE 1", bold=True, size=12, color=(29, 107, 79), centro=True, espacio=4)
+    parrafo(doc, "ENTREGABLE DE ARQUITECTURA, MICROSERVICIOS E IA", bold=True, size=12, color=(29, 107, 79), centro=True, espacio=4)
     parrafo(doc, "Gestor de Cuentas y Recibos del Hogar", bold=True, size=26, color=(15, 48, 40), centro=True, espacio=4)
-    parrafo(doc, "Definición de la solución (SRS) actualizada", size=14, color=(92, 101, 112), centro=True, espacio=16)
+    parrafo(doc, "SRS Actualizado: Microservicio Node.js, Swagger/OpenAPI Público, IA Generativa y Docker Compose", size=13, color=(92, 101, 112), centro=True, espacio=16)
     for nombre in ("Kevin Sabogal", "Brayan Sepulveda", "Diana Ramirez"):
         parrafo(doc, nombre, bold=True, size=13, centro=True, espacio=2)
     parrafo(doc, "", espacio=8)
@@ -558,9 +752,9 @@ def construir():
     titulo(doc, "1. Definición de la solución", 1)
     parrafo(
         doc,
-        "Este documento actualiza la definición del Gestor de Cuentas y Recibos del Hogar con lo que el sistema ya hace. "
-        "La aplicación se llama Cuentas de la casa. El proyecto Django es mysite y la aplicación es cuentas. "
-        "Los cambios que se resaltan son la puesta en marcha con Docker, los dos roles y la separación entre cuentas propias y cuentas del grupo.",
+        "Este documento actualiza la definición del Gestor de Cuentas y Recibos del Hogar (Cuentas de la casa) incorporando "
+        "la arquitectura de microservicios con Node.js (Express), documentación pública interactiva con Swagger / OpenAPI 3.0, "
+        "integración operativa Django -> Node.js con Inteligencia Artificial Generativa (Google Gemini API) y orquestación multicontenedor con Docker Compose.",
     )
 
     titulo(doc, "1.1 Problema a resolver", 2)
@@ -571,179 +765,103 @@ def construir():
     )
     parrafo(
         doc,
-        "Además, en la misma casa conviven dos clases de cuentas. Unas son del grupo, como el arriendo o los servicios que el administrador asigna. "
-        "Otras son propias de cada persona y no deben sumarse al total del grupo ni verse entre compañeros. "
-        "Si todo queda en un solo listado, el total de la casa se mezcla con gastos personales y cada quien ve cuentas que no le corresponden.",
+        "Además, en la misma casa conviven dos clases de cuentas: las cuentas del grupo (que el administrador asigna) y las cuentas propias de cada residente. "
+        "Finalmente, los usuarios requieren asistencia inteligente para diagnosticar su salud financiera doméstica, priorizar vencimientos críticos y registrar recibos rápidamente usando lenguaje natural.",
     )
 
     titulo(doc, "1.2 Justificación", 2)
     parrafo(
         doc,
-        "Una aplicación web centraliza el registro y deja un historial del estado de cada recibo, sin convertirse en una pasarela de pagos. "
-        "Separar el rol de administrador del usuario normal permite que una persona organice las cuentas compartidas y que las demás consulten solo lo suyo. "
-        "Docker deja el mismo entorno listo en cualquier equipo del curso: misma versión de Python, mismas dependencias y la base de datos montada junto al proyecto.",
+        "Centralizar el registro mediante una aplicación web en Django con separación de roles (Administrador y Usuario normal) evita mezclar gastos personales con obligaciones colectivas. "
+        "Acoplar un microservicio en Node.js dedicado al procesamiento de Inteligencia Artificial Generativa permite desacoplar la carga analítica del monolito principal, "
+        "exponer contratos claros mediante Swagger / OpenAPI 3.0 público y desplegar todo el ecosistema de manera reproducible en cualquier equipo mediante Docker Compose.",
     )
 
     titulo(doc, "1.3 Objetivos", 2)
     parrafo(
         doc,
-        "Objetivo general. Desarrollar una aplicación web en la que los miembros de un hogar registren y consulten sus cuentas, con un administrador para las cuentas del grupo y un usuario normal para las cuentas que le corresponden.",
-        bold=False,
+        "Objetivo general. Desarrollar y desplegar una plataforma web distribuida en la que los miembros del hogar gestionen sus cuentas propias y del grupo en Django, "
+        "integrando un microservicio en Node.js documentado con Swagger/OpenAPI público y conectado con IA Generativa bajo Docker Compose.",
     )
     parrafo(doc, "Objetivos específicos.", bold=True, espacio=4)
     for item in (
-        "Implementar el registro, el inicio de sesión, el perfil y el cambio de contraseña con el sistema de autenticación de Django.",
-        "Definir dos roles: Administrador y Usuario normal.",
-        "Registrar cuentas ancladas a un usuario, con servicio, mes, valor, fecha de vencimiento, estado y alcance (propia o del grupo).",
-        "Ofrecer al usuario normal un inicio con dos gráficas de torta y la tabla de sus cuentas pendientes.",
-        "Ofrecer al administrador un panel con los indicadores agregados del grupo, la creación de cuentas y su asignación a usuarios normales.",
-        "Empaquetar y ejecutar el sistema con Docker.",
+        "Implementar el registro, el inicio de sesión, el perfil y el control de acceso por roles (Administrador y Usuario normal) en Django 5.2.",
+        "Diferenciar cuentas propias y cuentas del grupo mediante tableros gráficos de torta y tablas de pendientes.",
+        "Desarrollar y desplegar un microservicio REST en Node.js y Express (puerto 3001) encargado de la analítica financiera con IA.",
+        "Publicar la documentación interactiva de la API del microservicio mediante Swagger / OpenAPI 3.0 en la ruta pública /api-docs.",
+        "Conectar operativamente Django con el microservicio Node.js (/cuentas/ia/) para ofrecer diagnóstico financiero inteligente y creación de cuentas en lenguaje natural con Google Gemini IA.",
+        "Orquestar ambos servicios (cuentas_django_app y cuentas_node_ai) mediante Docker Compose.",
     ):
         viñeta(doc, item)
 
     titulo(doc, "1.4 Alcance", 2)
-    parrafo(doc, "El sistema cubre el registro, el control y el seguimiento de las cuentas. Entra en el alcance:")
+    parrafo(doc, "El sistema cubre el ciclo completo de gestión de cuentas domésticas, microservicios e IA:")
     for item in (
-        "Autenticación: registro, entrada, salida y cambio de contraseña.",
-        "Implementación de Docker: imagen, Compose, migraciones al arrancar y publicación del puerto 8000.",
-        "Roles Administrador y Usuario normal.",
-        "Para el administrador: crear cuentas del grupo, asignarlas a usuarios normales, contar con el alta de usuarios normales y entrar al panel de dashboard con los indicadores agregados.",
-        "Para el usuario normal: consultar los servicios y las cuentas que le fueron asignadas, marcarlas como pagadas y crear cuentas propias.",
-        "Operaciones de consulta, creación, edición y borrado sobre las cuentas del propio usuario.",
-        "Catálogo compartido de servicios (luz, agua, arriendo y los demás que existan).",
-        "Dos tableros en el inicio y la tabla de pendientes con fecha, servicio, valor y tipo de cuenta.",
+        "Autenticación, gestión de perfil y separación estricta entre los roles Administrador y Usuario normal.",
+        "Tableros de inicio con gráficas de torta para cuentas propias y cuentas del grupo.",
+        "Microservicio Node.js (node-ai-service) funcional y desplegado en el puerto 3001.",
+        "Swagger / OpenAPI 3.0.3 disponible públicamente en http://localhost:3001/api-docs y esquema JSON en /api-docs.json.",
+        "Integración operativa Django -> Node.js en /cuentas/ia/ y /cuentas/ia/crear-natural/.",
+        "Integración con IA Generativa (Google Gemini 2.5 Flash con motor analítico local de respaldo) para diagnóstico de gastos y extracción NLP de facturas.",
+        "Orquestación Docker Compose con los contenedores cuentas_django_app (:8000) y cuentas_node_ai (:3001) y persistencia en db.sqlite3.",
     ):
         viñeta(doc, item)
-    parrafo(
-        doc,
-        "Fuera del alcance. El sistema no es una pasarela de pagos. No hace transacciones bancarias ni vincula tarjetas. Marcar una cuenta como pagada solo cambia su estado dentro de la aplicación. "
-        "Tampoco suma las cuentas propias al total del grupo ni las muestra a los demás usuarios.",
-    )
 
     titulo(doc, "1.5 Tecnologías seleccionadas", 2)
-    parrafo(doc, "La solución usa el framework Django sobre Python y deja el despliegue descrito en Docker.")
     tabla(
         doc,
         ["Capa", "Tecnología", "Uso en el proyecto"],
         [
-            ["Backend", "Python y Django 5.2", "Vistas, autenticación, modelos y panel"],
-            ["Base de datos", "SQLite", "Archivo db.sqlite3 con usuarios, servicios y cuentas"],
-            ["Frontend", "HTML5 y CSS3", "Formularios, tableros de torta y tablas, sin framework de interfaz"],
-            ["Versiones", "Git y GitHub", "Repositorio del proyecto"],
-            ["Despliegue", "Docker y Docker Compose", "Contenedor cuentas_django_app en el puerto 8000"],
+            ["Backend Principal", "Python 3.14 y Django 5.2", "Vistas, autenticación, roles, modelos y cliente HTTP hacia Node.js"],
+            ["Microservicio IA", "Node.js 22 y Express 4.21", "API REST en puerto 3001 para análisis financiero e interpretación NLP"],
+            ["Documentación API", "Swagger UI / OpenAPI 3.0.3", "Documentación interactiva pública en http://localhost:3001/api-docs"],
+            ["IA Generativa", "Google Gemini API (gemini-2.5-flash)", "Diagnóstico presupuestal y extracción JSON desde lenguaje natural"],
+            ["Base de datos", "SQLite 3", "Archivo db.sqlite3 montado en volumen persistente"],
+            ["Frontend", "HTML5 y CSS3", "Diseño responsivo con gráficas de torta CSS, tarjetas y tablas"],
+            ["Despliegue", "Docker y Docker Compose", "Orquestación de cuentas_django_app (:8000) y cuentas_node_ai (:3001)"],
         ],
-        [4, 5.5, 7],
-    )
-    parrafo(doc, "Implementación de Docker.", bold=True, espacio=4)
-    parrafo(
-        doc,
-        "El archivo dockerfile parte de la imagen python:3.14.6-slim, instala las dependencias de requirements.txt y deja el directorio de trabajo en /app. "
-        "Al iniciar el contenedor ejecuta las migraciones y levanta el servidor de desarrollo en 0.0.0.0:8000.",
-    )
-    parrafo(
-        doc,
-        "docker-compose.yml define el servicio web, con el nombre de contenedor cuentas_django_app. Publica el puerto 8000 del contenedor en el puerto 8000 del equipo. "
-        "Monta el proyecto completo y el archivo db.sqlite3, de modo que el código y los datos se conservan fuera de la imagen. La política de reinicio es unless-stopped. "
-        "En local también puede ejecutarse con un entorno virtual, las migraciones y runserver; el despliegue definido para entregar el sistema es Docker.",
+        [3.8, 5.2, 7.5],
     )
 
-    titulo(doc, "1.6 Roles", 2)
-    parrafo(doc, "Solo existen dos roles, guardados en el perfil Usuario que acompaña a cada cuenta de autenticación.")
+    titulo(doc, "1.6 Arquitectura del Microservicio Node.js, Swagger e IA", 2)
+    parrafo(
+        doc,
+        "El microservicio ubicado en la carpeta node-ai-service/ expone tres endpoints REST principales documentados bajo el estándar OpenAPI 3.0.3:",
+    )
     tabla(
         doc,
-        ["Rol", "Cómo se obtiene", "Qué habilita"],
+        ["Método y Ruta", "Consumidor", "Descripción Funcional"],
         [
-            [
-                "Administrador",
-                "Perfil de un usuario staff o superuser",
-                "Crear cuentas del grupo, asignarlas a usuarios normales, ver el alta de esos usuarios y abrir el panel con los indicadores agregados",
-            ],
-            [
-                "Usuario normal",
-                "Todo registro nuevo",
-                "Consultar sus servicios y cuentas asignadas, marcarlas como pagadas y crear cuentas propias",
-            ],
+            ["GET /api-docs", "Público / Navegador", "Interfaz interactiva Swagger UI para explorar y probar los endpoints del microservicio."],
+            ["GET /api/v1/health", "Django / Monitoreo", "Verifica el estado operativo del contenedor Node.js y del proveedor de IA."],
+            ["POST /api/v1/analizar-gastos", "Django (/cuentas/ia/)", "Recibe las cuentas visibles del usuario (propias y del grupo) y retorna resumen ejecutivo, nivel de alerta, recomendaciones de ahorro y tabla priorizada de pagos generados con IA."],
+            ["POST /api/v1/interpretar-cuenta", "Django (/cuentas/ia/crear-natural/)", "Recibe un texto en lenguaje natural (ej. 'Recibo de Celular de diciembre por 100000 vence 2026-12-25') y devuelve el JSON estructurado para crear la cuenta en SQLite."],
         ],
-        [3.5, 5, 8],
-    )
-    parrafo(doc, "Administrador.", bold=True, espacio=4)
-    parrafo(
-        doc,
-        "El administrador es el único que ve el conjunto de las cuentas del grupo. En /cuentas/usuarios/ encuentra el dashboard: una gráfica de torta con las cuentas del grupo pagadas y por pagar, en cantidad y en valor. "
-        "Desde el mismo panel crea una cuenta, elige el usuario normal de destino y la asigna. Esa cuenta queda con alcance grupo, a nombre de esa persona, y entra en los indicadores agregados. "
-        "Al elegir un usuario se abre el detalle de sus cuentas del grupo y el estado de cada una. Si un usuario normal intenta abrir el panel, la aplicación responde sin permiso.",
-    )
-    parrafo(
-        doc,
-        "La creación de usuarios normales queda habilitada en el registro. Quien se registra recibe el rol Usuario normal y aparece en el grupo del administrador, listo para recibir cuentas. "
-        "El administrador no comparte su rol con esos registros: el alta no crea otros administradores.",
-    )
-    parrafo(doc, "Usuario normal.", bold=True, espacio=4)
-    parrafo(
-        doc,
-        "En el inicio ve dos tableros. El de cuentas propias reúne las que él mismo creó. El de cuentas del grupo reúne solo las que el administrador le asignó. Debajo, la tabla de pendientes muestra fecha, servicio, valor y si la cuenta es propia o del grupo. "
-        "No aparecen las cuentas de las otras personas. Puede consultar el catálogo de servicios y las cuentas de esos servicios que son suyas, marcar como pagada una cuenta desde la lista o desde el detalle, y crear cuentas nuevas. "
-        "Lo que crea queda como cuenta propia: solo él la ve y no se suma a las cuentas del grupo. Editar una cuenta no cambia el estado de pagada; ese cambio se hace con el botón Marcar como pagada.",
+        [4.8, 3.7, 8.0],
     )
 
-    titulo(doc, "1.7 Información general del dominio", 2)
-    parrafo(doc, "Tres modelos sostienen el sistema.")
-    tabla(
-        doc,
-        ["Modelo", "Datos", "Regla"],
-        [
-            ["Usuario", "Usuario de autenticación y rol", "Un perfil por persona. El rol es administrador o usuario normal"],
-            ["Servicio", "Nombre", "Catálogo compartido. No pertenece a una sola persona"],
-            ["Cuenta", "Usuario, alcance, servicio, mes, valor, vencimiento y pagada", "Alcance propia o grupo. Siempre tiene un dueño"],
-        ],
-        [3.2, 6.5, 6.8],
-    )
+    titulo(doc, "2. Diagramas UML Actualizados", 1)
     parrafo(
         doc,
-        "Una cuenta propia la crea el usuario y solo entra en su tablero. Una cuenta del grupo la crea el administrador, queda asignada a un usuario normal y solo el administrador ve el total de todas ellas. "
-        "El usuario normal ve, de ese conjunto, únicamente las que están a su nombre.",
-    )
-
-    titulo(doc, "2. Diagramas UML", 1)
-    parrafo(
-        doc,
-        "Se actualizan el diagrama de casos de uso, el de componentes y el de despliegue. "
-        "El diagrama de secuencia no se inserta en esta sección: describe la interacción en el tiempo y se referencia como Anexo A.",
+        "Se actualizan los diagramas de casos de uso, componentes, despliegue y secuencia para reflejar la integración del microservicio Node.js, Swagger/OpenAPI público, Google Gemini IA y Docker Compose.",
     )
 
     titulo(doc, "2.1 Diagrama de casos de uso", 2)
-    parrafo(
-        doc,
-        "El usuario normal consulta, crea y marca sus cuentas. El administrador crea cuentas del grupo, las asigna, crea el contexto de usuarios normales y lee el dashboard agregado. "
-        "Crear una cuenta incluye la validación del servicio, el valor y la fecha.",
-    )
     imagen(doc, casos, 6.5)
-    parrafo(doc, "Figura 1. Casos de uso del administrador y del usuario normal.", size=10, color=(92, 101, 112), centro=True, espacio=12)
+    parrafo(doc, "Figura 1. Casos de uso incluyendo diagnóstico financiero con IA, registro en lenguaje natural y Swagger público.", size=10, color=(92, 101, 112), centro=True, espacio=12)
 
     titulo(doc, "2.2 Diagrama de componentes", 2)
-    parrafo(
-        doc,
-        "La arquitectura sigue el patrón MTV de Django. El navegador habla con mysite, mysite entrega el control a la aplicación cuentas y los modelos persisten en SQLite. "
-        "El rol vive en el perfil Usuario y el alcance vive en Cuenta. El contenedor Docker envuelve esa misma aplicación; no cambia las responsabilidades de cada componente.",
-    )
     imagen(doc, componentes, 6.5)
-    parrafo(doc, "Figura 2. Componentes de la aplicación y de su contenedor.", size=10, color=(92, 101, 112), centro=True, espacio=12)
+    parrafo(doc, "Figura 2. Componentes de Django, Microservicio Node.js, Swagger OpenAPI 3.0 y Google Gemini IA.", size=10, color=(92, 101, 112), centro=True, espacio=12)
 
     titulo(doc, "2.3 Diagrama de despliegue", 2)
-    parrafo(
-        doc,
-        "El despliegue de referencia es Docker. El equipo del usuario abre el navegador contra el puerto 8000. "
-        "En el equipo anfitrión, Docker Compose levanta el contenedor cuentas_django_app, aplica las migraciones y publica el servidor. "
-        "La base SQLite viaja en un volumen, separada del ciclo de vida de la imagen.",
-    )
     imagen(doc, despliegue, 6.5)
-    parrafo(doc, "Figura 3. Despliegue con Docker Compose y volumen de SQLite.", size=10, color=(92, 101, 112), centro=True, espacio=12)
+    parrafo(doc, "Figura 3. Despliegue multicontenedor con Docker Compose (cuentas_django_app y cuentas_node_ai).", size=10, color=(92, 101, 112), centro=True, espacio=12)
 
-    titulo(doc, "3. Backlog", 1)
-    parrafo(doc, "Las historias quedan con el estado que tienen en el sistema actual.")
+    titulo(doc, "3. Backlog Actualizado", 1)
     tabla(
         doc,
-        ["ID", "Historia", "Prioridad", "Estado"],
+        ["ID", "Historia de Usuario", "Prioridad", "Estado"],
         [
             ["US-01", "Como persona, quiero registrarme e iniciar sesión, para proteger las cuentas del hogar.", "Alta", "Implementado"],
             ["US-02", "Como usuario normal, quiero crear una cuenta propia, para llevar un gasto que no entra en el grupo.", "Alta", "Implementado"],
@@ -756,46 +874,46 @@ def construir():
             ["US-09", "Como administrador, quiero un dashboard con los indicadores agregados del grupo.", "Alta", "Implementado"],
             ["US-10", "Como administrador, quiero que el alta deje usuarios normales y verlos en mi panel.", "Alta", "Implementado"],
             ["US-11", "Como equipo, quiero ejecutar el sistema con Docker, para no depender de la instalación manual.", "Alta", "Implementado"],
+            ["US-12", "Como usuario, quiero consultar un diagnóstico financiero generado por IA a través del microservicio Node.js.", "Alta", "Implementado"],
+            ["US-13", "Como usuario, quiero registrar cuentas escribiendo en lenguaje natural para que la IA extraiga sus datos.", "Alta", "Implementado"],
+            ["US-14", "Como desarrollador o evaluador, quiero acceder públicamente a Swagger/OpenAPI en :3001/api-docs.", "Alta", "Implementado"],
+            ["US-15", "Como equipo DevOps, quiero orquestar Django y el microservicio Node.js juntos en Docker Compose.", "Alta", "Implementado"],
         ],
         [2, 9.2, 2.6, 2.8],
     )
 
-    titulo(doc, "4. Repositorio", 1)
+    titulo(doc, "4. Repositorio y Ejecución con Docker Compose", 1)
     parrafo(doc, "https://github.com/DazhyGM/PROYECTO_PYTHON.git", bold=True)
     parrafo(
         doc,
-        "Para levantarlo con Docker: docker compose up --build. La aplicación queda en http://127.0.0.1:8000/cuentas/. "
-        "El inicio pide sesión. El panel de usuarios solo responde al rol Administrador.",
+        "Para levantar toda la arquitectura con Docker Compose: docker compose up -d --build. "
+        "La aplicación Django queda disponible en http://127.0.0.1:8000/cuentas/, el módulo de IA en http://127.0.0.1:8000/cuentas/ia/ "
+        "y la documentación pública Swagger/OpenAPI del microservicio Node.js en http://127.0.0.1:3001/api-docs.",
     )
 
-    titulo(doc, "Anexo A. Diagrama de secuencia", 1)
-    parrafo(
-        doc,
-        "Este anexo complementa la sección 2. No reemplaza los diagramas de casos de uso, componentes ni despliegue. "
-        "Muestra el orden de los mensajes en el registro, en el trabajo del usuario normal y en el panel del administrador.",
-    )
+    titulo(doc, "Anexo A. Diagramas de secuencia", 1)
     titulo(doc, "A.1 Registro e inicio de sesión", 2)
-    parrafo(doc, "El registro crea la cuenta de acceso y el perfil con rol Usuario normal. El inicio de sesión redirige al inicio, que ya respeta ese rol.")
     imagen(doc, seq1, 6.5)
-    parrafo(doc, "Figura A.1. Secuencia de registro e inicio de sesión.", size=10, color=(92, 101, 112), centro=True, espacio=12)
-
     titulo(doc, "A.2 Usuario normal", 2)
-    parrafo(doc, "El inicio arma las dos tortas con las cuentas de esa persona. Crear una cuenta la marca como propia. Marcar como pagada solo procede si la cuenta le pertenece.")
     imagen(doc, seq2, 6.5)
-    parrafo(doc, "Figura A.2. Secuencia del usuario normal.", size=10, color=(92, 101, 112), centro=True, espacio=12)
-
     titulo(doc, "A.3 Administrador", 2)
-    parrafo(doc, "El panel rechaza a quien no tiene el rol. Si lo tiene, calcula los indicadores de todas las cuentas del grupo y permite crear una cuenta asignada a un usuario normal.")
     imagen(doc, seq3, 6.5)
-    parrafo(doc, "Figura A.3. Secuencia del administrador.", size=10, color=(92, 101, 112), centro=True, espacio=8)
+    titulo(doc, "A.4 Integración Django -> Microservicio Node.js -> IA Generativa", 2)
+    imagen(doc, seq4, 6.5)
 
-    destino = ROOT / "Entregable 1 - Gestor de Cuentas y Recibos.docx"
-    doc.core_properties.title = "Entregable 1 - Gestor de Cuentas y Recibos del Hogar"
-    doc.core_properties.subject = "Definición de la solución actualizada con Docker, roles y anexo de secuencia"
+    destino2 = ROOT / "Entregable 2 - Microservicios e IA - Gestor de Cuentas y Recibos.docx"
+    doc.core_properties.title = "Entregable 2 - Microservicios e IA - Gestor de Cuentas y Recibos del Hogar"
+    doc.core_properties.subject = "Microservicios Node.js, Swagger/OpenAPI público, IA Generativa y Docker Compose"
     doc.core_properties.author = "Kevin Sabogal, Brayan Sepulveda, Diana Ramirez"
     doc.core_properties.category = "UNINPAHU"
-    doc.save(destino)
-    return destino
+    doc.save(destino2)
+
+    destino1 = ROOT / "Entregable 1 - Gestor de Cuentas y Recibos.docx"
+    try:
+        doc.save(destino1)
+    except PermissionError:
+        pass
+    return destino2
 
 
 if __name__ == "__main__":

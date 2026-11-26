@@ -12,3 +12,6 @@ tutorial-env/Scripts/
 tutorial-env/Lib/
 tutorial-env/Include/
 tutorial-env/pyvenv.cfg
+node_modules/
+~$*.docx
+.env

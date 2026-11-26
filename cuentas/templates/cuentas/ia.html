@@ -1,0 +1,111 @@
+{% extends "cuentas/base.html" %}
+{% load humanize %}
+
+{% block contenido %}
+<h1>Asesor IA</h1>
+
+{% if error_message %}
+<p class="error">{{ error_message }}</p>
+{% endif %}
+
+<form class="formulario ancha" action="{% url 'cuentas:crear_con_ia' %}" method="post">
+    {% csrf_token %}
+    <fieldset>
+        <legend><h2>Registrar cuenta con IA</h2></legend>
+        <p class="meta" style="margin-bottom: 0.9rem;">
+            Describe el recibo con tus palabras para extraer el servicio, el mes, el valor y la fecha de vencimiento automáticamente.
+        </p>
+        <div class="campo">
+            <label for="texto_natural">Descripción del recibo</label>
+            <input type="text" name="texto_natural" id="texto_natural"
+                   value="{{ texto_natural }}"
+                   placeholder="Ej: Recibo de Celular de diciembre por 100000 que vence el 2026-12-25">
+        </div>
+        {% if es_admin and usuarios_grupo %}
+        <div class="campo">
+            <label for="destino">Asignación (Opcional para Administrador)</label>
+            <select name="destino" id="destino">
+                <option value="">Guardar como cuenta propia mía</option>
+                {% for u in usuarios_grupo %}
+                <option value="{{ u.id }}">Asignar como cuenta del grupo a: {{ u.user.username }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </fieldset>
+    <input type="submit" value="Interpretar con IA y guardar cuenta">
+</form>
+
+{% if analisis %}
+<div class="tableros">
+    <section class="tablero">
+        <div>
+            <h2>Diagnóstico Financiero IA</h2>
+            <p class="meta">
+                Nivel de alerta presupuestal:
+                {% if analisis.nivel_alerta == "BAJO" %}
+                    <span class="estado pagada">BAJO</span>
+                {% elif analisis.nivel_alerta == "ALTO" %}
+                    <span class="estado pendiente propia">ALTO</span>
+                {% else %}
+                    <span class="estado pendiente">MEDIO</span>
+                {% endif %}
+            </p>
+            <p style="margin-top: 0.75rem;">{{ analisis.resumen_ejecutivo }}</p>
+            <ul class="leyenda">
+                <li><span class="muestra pendiente propia"></span> Pendiente en cuentas propias: <strong>${{ analisis.metricas.pendiente_propias|intcomma }}</strong></li>
+                <li><span class="muestra pendiente"></span> Pendiente en cuentas del grupo: <strong>${{ analisis.metricas.pendiente_grupo|intcomma }}</strong></li>
+                <li><span class="muestra pagada"></span> Total ya pagado: <strong>${{ analisis.metricas.total_pagado|intcomma }}</strong> ({{ analisis.metricas.cuentas_pagadas }} cuentas)</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="tablero">
+        <div>
+            <h2>Recomendaciones de la IA</h2>
+            <p class="meta">Sugerencias personalizadas según tus cuentas:</p>
+            <ul class="leyenda">
+                {% for rec in analisis.recomendaciones %}
+                <li style="align-items: flex-start;">
+                    <span class="muestra pagada propia" style="margin-top: 0.35rem; flex-shrink: 0;"></span>
+                    <span>{{ rec }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+</div>
+
+<h2>Priorización Inteligente de Pagos Pendientes</h2>
+{% if analisis.prioridad_pagos %}
+<table class="tabla">
+    <thead>
+        <tr>
+            <th>Prioridad IA</th>
+            <th>Vencimiento</th>
+            <th>Servicio y Mes</th>
+            <th>Valor</th>
+            <th>Tipo</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in analisis.prioridad_pagos %}
+        <tr>
+            <td><strong>{{ item.urgencia }}</strong></td>
+            <td>{{ item.vence }}</td>
+            <td>{{ item.servicio }} — {{ item.mes }}</td>
+            <td>${{ item.valor|intcomma }}</td>
+            <td>
+                <span class="estado pendiente{% if item.codigo_alcance == 'propia' %} propia{% endif %}">
+                    {{ item.alcance }}
+                </span>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="vacio">No tienes cuentas pendientes por priorizar.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
